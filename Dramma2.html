@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Simulazione Teatrale: Il Dramma Borghese Moderno</title>
+<style>
+:root {
+  --gold: #C8922A;
+  --gold-light: #F5E6C8;
+  --gold-dark: #8B6010;
+  --parchment: #FBF6ED;
+  --ink: #2C1810;
+  --ink-mid: #5C3D28;
+  --ink-light: #8B6D52;
+  --crimson: #8B1A1A;
+  --crimson-light: #FDEAEA;
+  --crimson-dark: #5C0F0F;
+  --forest: #1A4A2A;
+  --forest-light: #EAF3EC;
+  --slate: #2C3E50;
+  --slate-light: #ECF0F1;
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #f0f2f5; padding: 2rem 1rem; color: var(--ink); }
+#app { max-width: 680px; margin: 0 auto; background: #fff; border-radius: var(--radius-lg); box-shadow: 0 4px 6px rgba(0,0,0,0.1); overflow: hidden; }
+.screen { display: none; animation: fadeIn 0.4s ease; }
+.screen.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.header {
+  background: var(--slate);
+  color: #fff;
+  padding: 1.25rem 1.5rem 1rem;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.header .title-label {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(255,255,255,0.55);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.header h2 { font-size: 18px; font-weight: 500; color: #fff; line-height: 1.3; }
+.header .subtitle { font-size: 13px; color: rgba(255,255,255,0.65); margin-top: 4px; }
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  border-bottom: 0.5px solid rgba(255,255,255,0.12);
+  padding: 0.75rem 1.5rem;
+  background: rgba(0,0,0,0.25);
+}
+.stat { text-align: center; }
+.stat-label { font-size: 10px; color: rgba(255,255,255,0.6); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 3px; }
+.stat-value { font-size: 15px; font-weight: 600; color: #fff; }
+.stat-bar { height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+.stat-bar-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+.fill-green { background: #2ECC71; }
+.fill-blue { background: #3498DB; }
+.fill-gold { background: var(--gold); }
+.fill-red { background: #E74C3C; }
+.body { padding: 1.5rem; background: #fff; }
+.situation-box {
+  background: var(--slate-light);
+  border-left: 3px solid var(--slate);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 0.875rem 1rem;
+  margin-bottom: 1.25rem;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.situation-box strong { font-weight: 600; display: block; margin-bottom: 4px; font-size: 12px; color: var(--slate); text-transform: uppercase; letter-spacing: 0.08em; }
+.question { font-size: 16px; font-weight: 600; margin-bottom: 1rem; line-height: 1.45; }
+.choices { display: flex; flex-direction: column; gap: 8px; }
+.choice-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0.875rem 1rem;
+  border: 1px solid #e0e0e0;
+  border-radius: var(--radius);
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s;
+  width: 100%;
+}
+.choice-btn:hover:not(:disabled) { border-color: var(--slate); background: var(--slate-light); }
+.choice-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.choice-letter {
+  min-width: 26px; height: 26px; border-radius: 50%; background: #f5f5f5;
+  border: 1px solid #ccc; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; color: #555; flex-shrink: 0;
+}
+.choice-text { font-size: 14px; line-height: 1.5; }
+.consequence-box {
+  margin-top: 1.25rem; padding: 1rem; border-radius: var(--radius);
+  background: #fdfdfd; border: 1px solid #e0e0e0;
+}
+.consequence-deltas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 0.75rem; }
+.delta-tag { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
+.delta-pos { background: #EAF3EC; color: #1A4A2A; }
+.delta-neg { background: var(--crimson-light); color: var(--crimson-dark); }
+.poetics-quote {
+  font-size: 13px; color: #666; line-height: 1.6; padding-top: 0.75rem;
+  border-top: 1px solid #eee; font-style: italic; margin-top: 8px;
+}
+.poetics-quote span { font-style: normal; font-weight: 600; color: var(--slate); }
+.btn-container { display: flex; gap: 10px; margin-top: 1rem; }
+.btn-next {
+  flex: 2; padding: 0.75rem; background: var(--slate); color: #fff; border: none; border-radius: var(--radius);
+  font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.btn-next:hover { opacity: 0.9; }
+.btn-retry {
+  flex: 1; padding: 0.75rem; background: #fff; color: #555; border: 1px solid #ccc; border-radius: var(--radius);
+  font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.2s;
+}
+.btn-retry:hover { background: #f5f5f5; }
+.debate-box { background: #FFF8EE; border: 1px solid var(--gold); border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem; }
+.debate-box .debate-label { font-size: 11px; text-transform: uppercase; color: var(--gold-dark); margin-bottom: 4px; font-weight: 600; }
+.debate-box p { font-size: 14px; line-height: 1.6; }
+.finale-box { border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem; color: #fff; }
+.finale-realism { background: var(--forest); }
+.finale-melodrama { background: var(--gold-dark); }
+.finale-censored { background: var(--crimson); }
+.finale-classic { background: var(--slate); }
+.finale-box h3 { font-size: 18px; margin-bottom: 6px; }
+.finale-box p { font-size: 14px; line-height: 1.6; opacity: 0.95; }
+.finale-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 1.25rem; }
+.finale-stat { background: #f8f9fa; border-radius: var(--radius); padding: 0.75rem; text-align: center; border: 1px solid #eee; }
+.finale-stat .fs-label { font-size: 10px; color: #666; margin-bottom: 2px; text-transform: uppercase; }
+.finale-stat .fs-value { font-size: 18px; font-weight: 600; }
+.progress-dots { display: flex; gap: 5px; margin-bottom: 1rem; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #ddd; }
+.dot.done { background: var(--slate); }
+.dot.current { background: var(--gold); }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- INTRO -->
+  <div id="s-intro" class="screen active">
+    <div class="header" style="border-radius: var(--radius-lg);">
+      <div class="title-label">Simulazione Teatrale</div>
+      <h2>La Rivoluzione del Dramma Borghese</h2>
+      <div class="subtitle">Scrivi la tua opera e rompi gli schemi del teatro classico — Anno 1885</div>
+    </div>
+    <div class="body">
+      <div class="situation-box">
+        <strong>Il Contesto Storico</strong>
+        Il pubblico è stanco di tragedie su antichi re eroi costretti dal Fato e di commedie farsesche di puro intrattenimento. Vuoi portare sul palco **la realtà quotidiana della borghesia**: i segreti di famiglia, l'ipocrisia sociale e le gabbie morali.<br><br>
+        Dovrai gestire quattro parametri: <strong>Tensione Drammatica, Verosimiglianza (Realismo), Critica Sociale</strong> e <strong>Rischio Censura</strong>.
+      </div>
+      <p class="question">Quale sarà il fulcro tematico della tua nuova opera?</p>
+      <div class="choices">
+        <button class="choice-btn" onclick="chooseIntro('denaro')">
+          <span class="choice-letter">A</span>
+          <span class="choice-text">Il collasso finanziario di una famiglia e i debiti segreti (Denaro e Ipocrisia)</span>
+        </button>
+        <button class="choice-btn" onclick="chooseIntro('matrimonio')">
+          <span class="choice-letter">B</span>
+          <span class="choice-text">L'infelicità coniugale di una donna intrappolata nel suo ruolo di moglie (Emancipazione)</span>
+        </button>
+        <button class="choice-btn" onclick="chooseIntro('morale')">
+          <span class="choice-letter">C</span>
+          <span class="choice-text">Un passato scandaloso che riemerge minacciando la rispettabilità di un politico (Moralità)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENARIO 1: L'AMBIENTAZIONE -->
+  <div id="s-s1" class="screen">
+    <div class="header"><div class="stats-bar" id="stats-s1"></div><div style="padding:1rem 1.5rem 0;"><div class="title-label">Scenario 1</div><h2>Lo Spazio Scenico</h2></div></div>
+    <div class="body">
+      <div class="progress-dots" id="dots-s1"></div>
+      <div class="situation-box">
+        <strong>La Scenografia</strong>
+        Per distanziarti dalla tragedia classica (ambientata in templi o palazzi reali), devi scegliere dove collocare l'azione. Il salotto borghese deve diventare una gabbia psicologica.
+      </div>
+      <p class="question">Come descrivi la scenografia nelle tue didascalie?</p>
+      <div class="choices">
+        <button class="choice-btn" onclick="choose(1,'A')"><span class="choice-letter">A</span><span class="choice-text">Un salotto ultra-realistico, pieno di ninnoli, tappeti e porte che conducono alle stanze private.</span></button>
+        <button class="choice-btn" onclick="choose(1,'B')"><span class="choice-letter">B</span><span class="choice-text">Un ambiente spoglio ed evocativo, quasi astratto, per dare universalità poetica al dramma.</span></button>
+        <button class="choice-btn" onclick="choose(1,'C')"><span class="choice-letter">C</span><span class="choice-text">Un lussuoso giardino d'inverno, perfetto per origliare e creare colpi di scena melodrammatici.</span></button>
+      </div>
+      <div id="feedback-s1"></div>
+    </div>
+  </div>
+
+  <!-- DEBATE 1 -->
+  <div id="s-d1" class="screen">
+    <div class="header"><div class="title-label">Momento di Riflessione</div><h2>La Quarta Parete</h2></div>
+    <div class="body">
+      <div class="debate-box">
+        <div class="debate-label">Analisi Critica</div>
+        <p>Nel dramma borghese, gli attori recitano come se il pubblico non esistesse, separati da una <strong>"quarta parete" invisibile</strong>. Non ci sono soliloqui rivolti alla platea come in Shakespeare o Goldoni.</p>
+      </div>
+      <p style="font-size:14px; color:#555; line-height:1.6; margin-bottom:1rem;">
+        Questo espediente aumenta l'effetto di "realtà" o rischia di alienare lo spettatore abituato alla finzione teatrale?
+      </p>
+      <button class="btn-next" onclick="goTo('s-s2')">Continua allo Scenario 2 →</button>
+    </div>
+  </div>
+
+  <!-- SCENARIO 2: IL DIALOGO -->
+  <div id="s-s2" class="screen">
+    <div class="header"><div class="stats-bar" id="stats-s2"></div><div style="padding:1rem 1.5rem 0;"><div class="title-label">Scenario 2</div><h2>Il Linguaggio dei Personaggi</h2></div></div>
+    <div class="body">
+      <div class="progress-dots" id="dots-s2"></div>
+      <div class="situation-box">
+        <strong>Stile Espressivo</strong>
+        La tragedia classica usa versi elevati e monologhi epici. La commedia usa battute rapide ed esagerate. Per il tuo dramma moderno, devi definire il registro del dialogo tra marito e moglie durante un litigio.
+      </div>
+      <p class="question">Quale stile adotti per la stesura del dialogo?</p>
+      <div class="choices">
+        <button class="choice-btn" onclick="choose(2,'A')"><span class="choice-letter">A</span><span class="choice-text">Prosa quotidiana, spezzata da pause, reticenze e non-detti. I personaggi faticano a comunicare.</span></button>
+        <button class="choice-btn" onclick="choose(2,'B')"><span class="choice-letter">B</span><span class="choice-text">Monologhi appassionati e confessioni liriche, per esplicitare chiaramente i sentimenti profondi.</span></button>
+        <button class="choice-btn" onclick="choose(2,'C')"><span class="choice-letter">C</span><span class="choice-text">Battute taglienti e aforismi provocatori contro l'ipocrisia della società del tempo.</span></button>
+      </div>
+      <div id="feedback-s2"></div>
+    </div>
+  </div>
+
+  <!-- EVENTO IMPREVISTO -->
+  <div id="s-event" class="screen">
+    <div class="header"><div class="title-label">Scontro con la realtà</div><h2>La Reazione degli Attori</h2></div>
+    <div class="body">
+      <div class="debate-box" style="background:#FDEAEA; border-color:var(--crimson);">
+        <div class="debate-label" style="color:var(--crimson-dark);">Incidente di Percorso</div>
+        <p>L'attore protagonista si rifiuta di interpretare un uomo debole, sottomesso e nevrotico: dice che un eroe tragico dovrebbe mostrare fermezza, non piangere per problemi domestici di denaro.</p>
+      </div>
+      <p style="font-size:14px; color:#555; line-height:1.6; margin-bottom:1.25rem;">
+        Nel dramma moderno l'eroismo cambia segno: non si combatte più contro mostri o tiranni, ma contro la mediocrità quotidiana e i propri limiti psicologici.
+      </p>
+      <button class="btn-next" style="background:var(--crimson)" onclick="goTo('s-s3')">Imponi la tua visione d'autore →</button>
+    </div>
+  </div>
+
+  <!-- SCENARIO 3: IL CONFLITTO -->
+  <div id="s-s3" class="screen">
+    <div class="header"><div class="stats-bar" id="stats-s3"></div><div style="padding:1rem 1.5rem 0;"><div class="title-label">Scenario 3</div><h2>L'Innesco della Crisi</h2></div></div>
+    <div class="body">
+      <div class="progress-dots" id="dots-s3"></div>
+      <div class="situation-box">
+        <strong>Il Nodo Tematico</strong>
+        Siamo al terzo atto. Il segreto del protagonista (un debito illegale o una relazione passata) sta per essere scoperto dal resto della famiglia. Non c'è un "deus ex machina" divino a risolvere le cose.
+      </div>
+      <p class="question">Come fai esplodere il confronto decisivo?</p>
+      <div class="choices">
+        <button class="choice-btn" onclick="choose(3,'A')"><span class="choice-letter">A</span><span class="choice-text">Attraverso una discussion lucida e spietata al tavolo da pranzo, dove crollano tutte le finzioni.</span></button>
+        <button class="choice-btn" onclick="choose(3,'B')"><span class="choice-letter">B</span><span class="choice-text">Facendo recapitare una lettera di ricatto anonima che svela il mistero all'improvviso.</span></button>
+        <button class="choice-btn" onclick="choose(3,'C')"><span class="choice-letter">C</span><span class="choice-text">Il protagonista confessa pubblicamente il suo errore morale, sfidando apertamente il giudizio della società.</span></button>
+      </div>
+      <div id="feedback-s3"></div>
+    </div>
+  </div>
+
+  <!-- SCENARIO 4: IL FINALE -->
+  <div id="s-s4" class="screen">
+    <div class="header"><div class="stats-bar" id="stats-s4"></div><div style="padding:1rem 1.5rem 0;"><div class="title-label">Scenario 4</div><h2>L'Epilogo</h2></div></div>
+    <div class="body">
+      <div class="progress-dots" id="dots-s4"></div>
+      <div class="situation-box">
+        <strong>La Chiusura del Sipario</strong>
+        La tragedia classica si chiude con la morte dell'eroe. La commedia con un matrimonio pacificatore. Il dramma borghese deve lasciare ferite aperte nell'animo del pubblico.
+      </div>
+      <p class="question">Qual è il finale della tua opera?</p>
+      <div class="choices">
+        <button class="choice-btn" onclick="choose(4,'A')"><span class="choice-letter">A</span><span class="choice-text">La protagonista abbandona la casa e i figli, sbattendo la porta dietro di sé. Il finale resta aperto.</span></button>
+        <button class="choice-btn" onclick="choose(4,'B')"><span class="choice-letter">B</span><span class="choice-text">La famiglia decide di coprire lo scandalo: apparentemente tutto torna come prima, ma la loro vita è spiritualmente morta.</span></button>
+        <button class="choice-btn" onclick="choose(4,'C')"><span class="choice-letter">C</span><span class="choice-text">Preso dalla disperazione per il disonore, il protagonista si toglie la vita in camera sua, fuori scena.</span></button>
+      </div>
+      <div id="feedback-s4"></div>
+    </div>
+  </div>
+
+  <!-- FINALE -->
+  <div id="s-finale" class="screen">
+    <div class="header">
+      <div class="title-label">Il Verdetto della Storia</div>
+      <h2 id="finale-title">Il Destino del tuo Dramma</h2>
+    </div>
+    <div class="body">
+      <div class="finale-stats" id="finale-stats"></div>
+      <div id="finale-box"></div>
+      <div class="debate-box" style="margin-top:1.5rem;">
+        <div class="debate-label">Domande per la discussione di fine simulazione</div>
+        <p style="font-size:13px; color:var(--ink); line-height:1.5; margin-bottom:6px;">• Perché l'assenza di eroi immacolati rende il dramma borghese più disturbante della tragedia classica?</p>
+        <p style="font-size:13px; color:var(--ink); line-height:1.5; margin-bottom:6px;">• In che modo il concetto di "fato" antico viene sostituito dal condizionamento economico e sociale nell'Ottocento?</p>
+        <p style="font-size:13px; color:var(--ink); line-height:1.5;">• Il finale aperto del dramma borghese rispecchia la complessità della vita moderna rispetto alle soluzioni nette del teatro antico?</p>
+      </div>
+      <button class="btn-restart" onclick="restart()" style="width:100%; padding:0.75rem; border:1px solid #ccc; background:none; border-radius:var(--radius); cursor:pointer; margin-top:1rem; font-size:14px; color:#555;">↺ Riscrivi un nuovo dramma</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Stato iniziale dei punteggi
+const state = { tensione: 5, realismo: 5, critica: 5, censura: 1 };
+// Variabile per salvare temporaneamente l'ultimo modificatore applicato, utile per l'annullamento
+let lastDelta = null;
+
+const scenarios = {
+  1: {
+    A: { t:+1, r:+3, c:+1, e:+0, text:'Eccellente. Il salotto ingombro (teoria dell\'ambiente di Zola) opprime i personaggi e restituisce un perfetto spaccato di realtà.', quote:'Henrik Ibsen: "La mia intenzione era di dare al lettore l\'impressione di assistere a qualcosa che accade nella vita reale".' },
+    B: { t:-1, r:-3, c:-1, e:+0, text:'Così facendo ti riavvicini all\'astrattezza della tragedia greca. Perdi la specificità della critica alla società borghese dell\'Ottocento.', quote:'Il critico d\'epoca: "Senza un salotto credibile, non c\'è un vero dramma di costumi".' },
+    C: { t:+2, r:-1, c:+0, e:+1, text:'Soluzione efficace per la tensione, ma rischia di scivolare nel "melodramma popolare" commerciale, allontanandoti dal fiero realismo psicologico.', quote:'Il melodramma punta alla lacrima facile; il dramma borghese punta alla coscienza.' }
+  },
+  2: {
+    A: { t:+2, r:+3, c:+1, e:+0, text:'La vera rivoluzione! I silenzi e le esitazioni riflettono la reale incapacità psicologica della borghesia di affrontare i propri tabù.', quote:'Ibsen / Strindberg: "Nel linguaggio moderno, ciò che non viene detto è spesso più importante della parola pronunciata".' },
+    B: { t:-1, r:-3, c:-1, e:+0, text:'I lunghi monologhi lirici appartengono al teatro classicista ed eroico. L\'uomo comune non parla come un semidio in versi.', quote:'Il pubblico percepisce la finzione e la convenzione dell\'antico teatro lirico.' },
+    C: { t:+1, r:+1, c:+3, e:+3, text:'I tuoi dialoghi graffiano sulla scia di George Bernard Shaw o Oscar Wilde. La critica sociale vola altissimo, ma attiri le ire dei censori.', quote:'La verità è l\'unica cosa che nessuno vuole credere, specialmente nei salotti perbene.' }
+  },
+  3: {
+    A: { t:+3, r:+3, c:+2, e:+0, text:'Un capolavoro di drammaturgia. Trasformare il pasto familiare, rituale borghese per eccellenza, nel momento della distruzione dei legami è formidabile.', quote:'Arthur Schnitzler: "Il salotto è il luogo in cui mentiamo con assoluta naturalezza".' },
+    B: { t:+2, r:-2, c:-1, e:+0, text:'La lettera ricattatoria è un espediente tipico della commedia d\'intreccio (Scribe/Sardou). Funziona per il ritmo, ma sacrifica l\'introspezione.', quote:'È un trucco scenico, efficace ma privo dello scavo psicologico che distingue il dramma moderno.' },
+    C: { t:+1, r:+1, c:+3, e:+3, text:'Il attacco frontale ai costumi dell\'epoca è potente. La tua opera diventa un manifesto politico, ma i teatri tremano all\'idea di metterlo in scena.', quote:'Ibsen (su Spettri): "Il mio dramma ha destato scalpore perché scalza le fondamenta della morale comune".' }
+  },
+  4: {
+    A: { t:+3, r:+3, c:+3, e:+3, text:'Il finale perfetto del dramma borghese (stile Casa di Bambola). Nessun lieto fine, nessuna catarsi tragica distensiva: lo spettatore torna a casa scosso.', quote:'Il pubblico del 1879: "Quel rumore di porta sbattuta riecheggia ancora nelle nostre menti borghesi".' },
+    B: { t:+1, r:+3, c:+3, e:+0, text:'Un finale amarissimo ed estremamente realistico (stile Cechov). L\'ipocrisia trionfa sacrificando la felicità individuale sull\'altare del decoro.', quote:'Il vero dramma della vita moderna non è morire, ma continuare a vivere una finzione.' },
+    C: { t:+2, r:+1, c:+1, e:+2, text:'Un finale violento (stile Hedda Gabler). Ti ricolleghi alla fine sanguinosa della tragedia, ma qui il suicidio nasce dalla noia e dalla prigiania sociale.', quote:'Censura: "Questo finale spinge alla disperazione e non offre alcun sollievo morale".' }
+  }
+};
+
+function clamp(v) { return Math.max(0, Math.min(10, v)); }
+
+function renderStats(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const pct = v => Math.round(clamp(v) * 10) + '%';
+  el.innerHTML = `
+    <div class="stat"><div class="stat-label">Tensione</div><div class="stat-value">${Math.round(state.tensione)}</div><div class="stat-bar"><div class="stat-bar-fill fill-gold" style="width:${pct(state.tensione)}"></div></div></div>
+    <div class="stat"><div class="stat-label">Realismo</div><div class="stat-value">${Math.round(state.realismo)}</div><div class="stat-bar"><div class="stat-bar-fill fill-green" style="width:${pct(state.realismo)}"></div></div></div>
+    <div class="stat"><div class="stat-label">Critica</div><div class="stat-value">${Math.round(state.critica)}</div><div class="stat-bar"><div class="stat-bar-fill fill-blue" style="width:${pct(state.critica)}"></div></div></div>
+    <div class="stat"><div class="stat-label">Censura</div><div class="stat-value">${Math.round(state.censura)}</div><div class="stat-bar"><div class="stat-bar-fill fill-red" style="width:${pct(state.censura)}"></div></div></div>
+  `;
+}
+
+function renderDots(id, current) {
+  const el = document.getElementById(id); if (!el) return;
+  let html = '';
+  for (let i = 1; i <= 4; i++) {
+    html += `<div class="dot ${i < current ? 'done' : (i === current ? 'current' : '')}"></div>`;
+  }
+  el.innerHTML = html;
+}
+
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  if (screenId.startsWith('s-s')) {
+    const n = parseInt(screenId.replace('s-s',''));
+    renderStats('stats-s' + n);
+    renderDots('dots-s' + n, n);
+  }
+}
+
+function chooseIntro(type) {
+  if (type === 'denaro') { state.realismo += 1; state.tensione += 1; }
+  else if (type === 'matrimonio') { state.critica += 1; state.censura += 1; }
+  else { state.tensione += 1; state.critica += 1; }
+  goTo('s-s1');
+}
+
+function choose(scenario, letter) {
+  const data = scenarios[scenario][letter];
+  
+  // Salviamo i dati per poterli stornare in caso di click su "Riprova"
+  lastDelta = data;
+
+  state.tensione = clamp(state.tensione + data.t);
+  state.realismo = clamp(state.realismo + data.r);
+  state.critica = clamp(state.critica + data.c);
+  state.censura = clamp(state.censura + data.e);
+
+  const fb = document.getElementById('feedback-s' + scenario);
+  const deltas = [
+    { label: 'Tensione ' + (data.t >= 0 ? '+' : '') + data.t, pos: data.t >= 0 },
+    { label: 'Realismo ' + (data.r >= 0 ? '+' : '') + data.r, pos: data.r >= 0 },
+    { label: 'Critica ' + (data.c >= 0 ? '+' : '') + data.c, pos: data.c >= 0 },
+  ];
+  if (data.e !== 0) deltas.push({ label: 'Censura ' + (data.e >= 0 ? '+' : '') + data.e, pos: data.e <= 0 });
+
+  fb.innerHTML = `
+    <div class="consequence-box">
+      <div class="consequence-deltas">
+        ${deltas.filter(d => !d.label.includes('+0') && !d.label.includes('-0')).map(d => `<span class="delta-tag ${d.pos ? 'delta-pos' : 'delta-neg'}">${d.label}</span>`).join('')}
+      </div>
+      <p style="font-size:14px;line-height:1.6;margin-bottom:8px;">${data.text}</p>
+      <p class="poetics-quote"><span>La Poetica:</span> «${data.quote}»</p>
+      <div class="btn-container">
+        <button class="btn-retry" onclick="retryScenario(${scenario})">↺ Riprova</button>
+        <button class="btn-next" onclick="afterScenario(${scenario})">Avanti →</button>
+      </div>
+    </div>
+  `;
+  document.querySelectorAll('#s-s' + scenario + ' .choice-btn').forEach(b => b.disabled = true);
+  renderStats('stats-s' + scenario);
+}
+
+function retryScenario(scenario) {
+  if (lastDelta) {
+    // Sottraiamo esattamente quello che avevamo aggiunto per ripristinare i valori precedenti
+    state.tensione = clamp(state.tensione - lastDelta.t);
+    state.realismo = clamp(state.realismo - lastDelta.r);
+    state.critica = clamp(state.critica - lastDelta.c);
+    state.censura = clamp(state.censura - lastDelta.e);
+    lastDelta = null;
+  }
+  
+  // Svuota il box di feedback e riabilita i bottoni delle opzioni
+  document.getElementById('feedback-s' + scenario).innerHTML = '';
+  document.querySelectorAll('#s-s' + scenario + ' .choice-btn').forEach(b => b.disabled = false);
+  renderStats('stats-s' + scenario);
+}
+
+function afterScenario(n) {
+  if (n === 1) goTo('s-d1');
+  else if (n === 2) goTo('s-event');
+  else if (n === 3) goTo('s-s4');
+  else if (n === 4) showFinale();
+}
+
+function showFinale() {
+  goTo('s-finale');
+  const s = state;
+  let title, desc, cls;
+
+  if (s.censura >= 7) {
+    title = 'Opera Censurata e Scandalo Pubblico';
+    desc = 'Il tuo dramma ha toccato nervi troppo scoperti della morale borghese. La polizia blocca le repliche e la critica ti accusa di oscenità. Sei il nuovo Henrik Ibsen: divisivo, odiato dai benpensanti, ma venerato dalle avanguardie europee.';
+    cls = 'finale-censored';
+  } else if (s.realismo >= 7 && s.critica >= 6) {
+    title = 'Il Capolavoro del Realismo Moderno';
+    desc = 'La tua opera definisce i canoni del dramma borghese. Il salotto che hai costruito ha svelato le miserie della classe dominante senza scivolare nella farsa. Gli spettatori specchiandosi nei personaggi provano un profondo disagio interiore.';
+    cls = 'finale-realism';
+  } else if (s.tensione >= 7 && s.realismo <= 4) {
+    title = 'Trionfo Commerciale (Ma è Melodramma)';
+    desc = 'Hai scritto un pezzo teatrale avvincente, ma hai fatto troppe concessioni ai vecchi stilemi. Il pubblico applaude i colpi di scena plateali, dimenticando la critica psicologica. Più vicino alla commedia d\'intrecci che al vero dramma moderno.';
+    cls = 'finale-melodrama';
+  } else {
+    title = 'Ritorno al Tradizionismo';
+    desc = 'Nel dubbio, hai preferito mantenere forme espositive troppo vicine alla tragedia classica o alla retorica. L\'esperimento di innovazione borghese è riuscito a metà: la tua opera non graffia e la quarta parete risulta artificiale.';
+    cls = 'finale-classic';
+  }
+
+  document.getElementById('finale-title').textContent = title;
+  document.getElementById('finale-box').innerHTML = `
+    <div class="finale-box ${cls}">
+      <h3>${title}</h3>
+      <p>${desc}</p>
+    </div>
+  `;
+  document.getElementById('finale-stats').innerHTML = `
+    <div class="finale-stat"><div class="fs-label">Tensione</div><div class="fs-value" style="color:var(--gold-dark)">${Math.round(s.tensione)}/10</div></div>
+    <div class="finale-stat"><div class="fs-label">Realismo</div><div class="fs-value" style="color:var(--forest)">${Math.round(s.realismo)}/10</div></div>
+    <div class="finale-stat"><div class="fs-label">Critica</div><div class="fs-value" style="color:var(--slate)">${Math.round(s.critica)}/10</div></div>
+    <div class="finale-stat"><div class="fs-label">Censura</div><div class="fs-value" style="color:var(--crimson)">${Math.round(s.censura)}/10</div></div>
+  `;
+}
+
+function restart() {
+  state.tensione = 5; state.realismo = 5; state.critica = 5; state.censura = 1; lastDelta = null;
+  document.querySelectorAll('.choice-btn').forEach(b => { b.disabled = false; });
+  document.querySelectorAll('[id^="feedback-"]').forEach(el => { el.innerHTML = ''; });
+  goTo('s-intro');
+}
+</script>
+</body>
+</html>
